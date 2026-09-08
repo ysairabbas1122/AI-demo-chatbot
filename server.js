@@ -1,26 +1,29 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const Anthropic = require("@anthropic-ai/sdk");
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.static("public"));
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-3.6-flash" });
+const client = new Anthropic.default({ apiKey: process.env.CLAUDE_API_KEY });
 
 app.post("/chat", async (req, res) => {
   try {
     const { message } = req.body;
     if (!message) return res.status(400).json({ error: "Message is required" });
 
-    const result = await model.generateContent(message);
-    const reply = result.response.text();
-    res.json({ reply });
+    const response = await client.messages.create({
+      model: "claude-3-5-haiku-20241022",
+      max_tokens: 1024,
+      messages: [{ role: "user", content: message }],
+    });
+
+    res.json({ reply: response.content[0].text });
   } catch (err) {
-    console.error("Gemini Error:", err.message);
+    console.error("Claude Error:", err.message);
     res.status(500).json({ reply: "Error: " + err.message });
   }
 });
