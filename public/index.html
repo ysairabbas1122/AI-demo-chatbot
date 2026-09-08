@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Chatbot</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .chat-wrapper {
+      width: 460px;
+      height: 680px;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .chat-header {
+      background: linear-gradient(135deg, #6c63ff, #3b82f6);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .header-info h2 {
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .header-info span {
+      color: rgba(255,255,255,0.75);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .online-dot {
+      width: 7px;
+      height: 7px;
+      background: #4ade80;
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Messages */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.1) transparent;
+    }
+
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+
+    .message-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .message-row.user { flex-direction: row-reverse; }
+
+    .msg-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .bot .msg-avatar { background: linear-gradient(135deg, #6c63ff, #3b82f6); }
+    .user .msg-avatar { background: linear-gradient(135deg, #f093fb, #f5576c); }
+
+    .message {
+      max-width: 72%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.6;
+      word-wrap: break-word;
+    }
+
+    .bot .message {
+      background: rgba(255,255,255,0.1);
+      color: #e2e8f0;
+      border-bottom-left-radius: 4px;
+    }
+
+    .user .message {
+      background: linear-gradient(135deg, #6c63ff, #3b82f6);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .timestamp {
+      font-size: 10px;
+      color: rgba(255,255,255,0.35);
+      margin-top: 4px;
+      text-align: right;
+    }
+
+    .user .timestamp { text-align: left; }
+
+    /* Typing indicator */
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      width: fit-content;
+    }
+
+    .typing-indicator span {
+      width: 7px;
+      height: 7px;
+      background: rgba(255,255,255,0.5);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-6px); }
+    }
+
+    /* Input Area */
+    .chat-input-area {
+      padding: 16px 20px;
+      background: rgba(0,0,0,0.2);
+      border-top: 1px solid rgba(255,255,255,0.07);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .input-box {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 24px;
+      padding: 12px 18px;
+      color: white;
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    .input-box::placeholder { color: rgba(255,255,255,0.35); }
+    .input-box:focus { border-color: #6c63ff; }
+
+    .send-btn {
+      width: 46px;
+      height: 46px;
+      background: linear-gradient(135deg, #6c63ff, #3b82f6);
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s, opacity 0.2s;
+      flex-shrink: 0;
+    }
+
+    .send-btn:hover { transform: scale(1.08); opacity: 0.9; }
+    .send-btn:active { transform: scale(0.95); }
+
+    .send-btn svg { width: 20px; height: 20px; fill: white; }
+  </style>
+</head>
+<body>
+  <div class="chat-wrapper">
+    <div class="chat-header">
+      <div class="avatar">🤖</div>
+      <div class="header-info">
+        <h2>AI Assistant</h2>
+        <span><span class="online-dot"></span> Online — Ready to help</span>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="messages">
+      <div class="message-row bot">
+        <div class="msg-avatar">🤖</div>
+        <div>
+          <div class="message">Assalam o Alaikum! 👋 Main tumhara AI assistant hun. Kuch bhi pocho, main help karunga!</div>
+          <div class="timestamp">Just now</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <input class="input-box" id="userInput" type="text" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()" />
+      <button class="send-btn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function getTime() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("userInput");
+      const messages = document.getElementById("messages");
+      const text = input.value.trim();
+      if (!text) return;
+
+      // User message
+      messages.innerHTML += `
+        <div class="message-row user">
+          <div class="msg-avatar">🧑</div>
+          <div>
+            <div class="message">${text}</div>
+            <div class="timestamp">${getTime()}</div>
+          </div>
+        </div>`;
+      input.value = "";
+      messages.scrollTop = messages.scrollHeight;
+
+      // Typing indicator
+      messages.innerHTML += `
+        <div class="message-row bot" id="typing-row">
+          <div class="msg-avatar">🤖</div>
+          <div class="typing-indicator"><span></span><span></span><span></span></div>
+        </div>`;
+      messages.scrollTop = messages.scrollHeight;
+
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+
+      const data = await res.json();
+      document.getElementById("typing-row").remove();
+
+      messages.innerHTML += `
+        <div class="message-row bot">
+          <div class="msg-avatar">🤖</div>
+          <div>
+            <div class="message">${data.reply}</div>
+            <div class="timestamp">${getTime()}</div>
+          </div>
+        </div>`;
+      messages.scrollTop = messages.scrollHeight;
+    }
+  </script>
+</body>
+</html>
