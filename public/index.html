@@ -1,328 +1,333 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>AI Chatbot</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <title>Super & Subscript Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Inter',sans-serif;min-height:100vh;background:#0f0e17;color:#fff;display:flex;flex-direction:column;align-items:center;padding:40px 20px;}
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
+    /* BG */
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(99,102,241,0.18) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(139,92,246,0.15) 0%,transparent 55%),radial-gradient(ellipse at 50% 0%,rgba(236,72,153,0.1) 0%,transparent 50%);pointer-events:none;z-index:0;}
 
-    .chat-wrapper {
-      width: 480px;
-      height: 700px;
-      background: rgba(255,255,255,0.05);
-      backdrop-filter: blur(20px);
-      border-radius: 24px;
-      border: 1px solid rgba(255,255,255,0.1);
-      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
+    .container{width:100%;max-width:780px;position:relative;z-index:1;}
 
-    .chat-header {
-      background: linear-gradient(135deg, #6c63ff, #3b82f6);
-      padding: 20px 24px;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    /* HEADER */
+    .hero{text-align:center;margin-bottom:40px;}
+    .hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);border-radius:20px;padding:6px 14px;font-size:12px;color:#a5b4fc;font-weight:500;margin-bottom:16px;}
+    .hero h1{font-size:38px;font-weight:700;letter-spacing:-1px;background:linear-gradient(135deg,#fff 0%,#a5b4fc 50%,#c084fc 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.2;}
+    .hero p{color:rgba(255,255,255,0.45);font-size:15px;margin-top:10px;}
 
-    .avatar { width: 46px; height: 46px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; }
-    .header-info h2 { color: white; font-size: 16px; font-weight: 600; }
-    .header-info span { color: rgba(255,255,255,0.75); font-size: 12px; display: flex; align-items: center; gap: 5px; }
-    .online-dot { width: 7px; height: 7px; background: #4ade80; border-radius: 50%; display: inline-block; animation: pulse 1.5s infinite; }
+    /* CARD */
+    .card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:24px;padding:32px;backdrop-filter:blur(20px);margin-bottom:20px;transition:border 0.3s;}
+    .card:hover{border-color:rgba(99,102,241,0.25);}
 
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    /* TABS */
+    .tabs{display:flex;gap:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:5px;margin-bottom:28px;}
+    .tab{flex:1;padding:10px 8px;border:none;border-radius:10px;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:all 0.25s;color:rgba(255,255,255,0.4);background:transparent;}
+    .tab.active{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;box-shadow:0 4px 14px rgba(99,102,241,0.4);}
+    .tab:hover:not(.active){color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.05);}
 
-    .chat-messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255,255,255,0.1) transparent;
-    }
+    /* INPUT */
+    .input-label{font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px;display:block;}
+    .input-wrap{position:relative;}
+    textarea{width:100%;padding:16px 18px;background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,255,255,0.1);border-radius:14px;font-size:15px;font-family:'Inter',sans-serif;color:#fff;resize:none;outline:none;transition:all 0.25s;height:110px;line-height:1.6;}
+    textarea::placeholder{color:rgba(255,255,255,0.2);}
+    textarea:focus{border-color:rgba(99,102,241,0.6);background:rgba(99,102,241,0.06);box-shadow:0 0 0 3px rgba(99,102,241,0.12);}
+    .char-count{position:absolute;bottom:12px;right:14px;font-size:11px;color:rgba(255,255,255,0.2);}
 
-    .chat-messages::-webkit-scrollbar { width: 4px; }
-    .chat-messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+    /* CONVERT BTN */
+    .convert-btn{width:100%;margin-top:14px;padding:15px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:all 0.25s;box-shadow:0 4px 20px rgba(99,102,241,0.35);letter-spacing:0.3px;}
+    .convert-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(99,102,241,0.5);}
+    .convert-btn:active{transform:translateY(0);}
 
-    .message-row { display: flex; align-items: flex-end; gap: 8px; }
-    .message-row.user { flex-direction: row-reverse; }
+    /* OUTPUT */
+    .output-section{display:none;margin-top:24px;}
+    .output-section.show{display:block;animation:fadeIn 0.3s ease;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+    .output-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+    .output-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);border-radius:8px;padding:4px 10px;font-size:11px;color:#a5b4fc;font-weight:600;}
+    .output-box{background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.1);border-radius:14px;padding:20px;min-height:64px;font-size:24px;color:#fff;word-break:break-all;line-height:2.2;letter-spacing:1px;}
+    .output-actions{display:flex;gap:8px;margin-top:12px;}
+    .action-btn{flex:1;padding:11px 8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:11px;font-size:12px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:all 0.2s;color:rgba(255,255,255,0.6);display:flex;align-items:center;justify-content:center;gap:5px;}
+    .action-btn:hover{background:rgba(99,102,241,0.15);border-color:rgba(99,102,241,0.4);color:#a5b4fc;}
+    .action-btn.success{background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.3);color:#86efac;}
 
-    .msg-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
-    .bot .msg-avatar { background: linear-gradient(135deg, #6c63ff, #3b82f6); }
-    .user .msg-avatar { background: linear-gradient(135deg, #f093fb, #f5576c); }
+    /* SECTION TITLE */
+    .section-title{font-size:12px;font-weight:600;color:rgba(255,255,255,0.4);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+    .section-title::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.06);}
 
-    .message { max-width: 72%; padding: 12px 16px; border-radius: 18px; font-size: 14px; line-height: 1.6; word-wrap: break-word; }
-    .bot .message { background: rgba(255,255,255,0.1); color: #e2e8f0; border-bottom-left-radius: 4px; }
-    .user .message { background: linear-gradient(135deg, #6c63ff, #3b82f6); color: white; border-bottom-right-radius: 4px; }
+    /* SYMBOL GRID */
+    .symbol-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;}
+    .sym-item{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:10px 6px;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;}
+    .sym-item::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.15));opacity:0;transition:opacity 0.2s;}
+    .sym-item:hover::before{opacity:1;}
+    .sym-item:hover{border-color:rgba(99,102,241,0.4);transform:translateY(-2px);}
+    .sym-orig{font-size:11px;color:rgba(255,255,255,0.3);margin-bottom:3px;}
+    .sym-conv{font-size:18px;color:#a5b4fc;font-weight:600;position:relative;}
 
-    .message img { max-width: 100%; border-radius: 10px; margin-top: 8px; display: block; }
+    /* MATH SYMBOLS */
+    .math-grid{display:flex;flex-wrap:wrap;gap:6px;}
+    .math-item{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:10px 14px;cursor:pointer;transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:52px;}
+    .math-item:hover{background:rgba(99,102,241,0.12);border-color:rgba(99,102,241,0.4);transform:translateY(-2px);}
+    .math-sym{font-size:20px;color:#e2e8f0;}
+    .math-name{font-size:10px;color:rgba(255,255,255,0.3);white-space:nowrap;}
 
-    .timestamp { font-size: 10px; color: rgba(255,255,255,0.35); margin-top: 4px; }
-    .user .timestamp { text-align: left; }
+    /* QUICK EXAMPLES */
+    .examples{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+    .example-chip{padding:7px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:20px;font-size:12px;color:rgba(255,255,255,0.5);cursor:pointer;transition:all 0.2s;font-family:'Inter',sans-serif;}
+    .example-chip:hover{background:rgba(99,102,241,0.12);border-color:rgba(99,102,241,0.3);color:#a5b4fc;}
 
-    .typing-indicator { display: flex; align-items: center; gap: 5px; padding: 12px 16px; background: rgba(255,255,255,0.1); border-radius: 18px; border-bottom-left-radius: 4px; width: fit-content; }
-    .typing-indicator span { width: 7px; height: 7px; background: rgba(255,255,255,0.5); border-radius: 50%; animation: bounce 1.2s infinite; }
-    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
-    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
-
-    /* File Preview */
-    .file-preview {
-      padding: 8px 16px;
-      background: rgba(0,0,0,0.2);
-      border-top: 1px solid rgba(255,255,255,0.07);
-      display: none;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .file-preview.show { display: flex; }
-
-    .file-preview img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
-
-    .file-preview .file-info { flex: 1; }
-    .file-preview .file-name { color: white; font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
-    .file-preview .file-type { color: rgba(255,255,255,0.5); font-size: 11px; }
-
-    .remove-file { background: rgba(255,255,255,0.1); border: none; color: white; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
-    .remove-file:hover { background: rgba(255,0,0,0.3); }
-
-    /* Input Area */
-    .chat-input-area {
-      padding: 12px 16px;
-      background: rgba(0,0,0,0.2);
-      border-top: 1px solid rgba(255,255,255,0.07);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .upload-btn {
-      width: 40px; height: 40px;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 50%;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      color: rgba(255,255,255,0.6);
-      font-size: 18px;
-      transition: all 0.2s;
-      flex-shrink: 0;
-    }
-
-    .upload-btn:hover { background: rgba(108,99,255,0.3); color: white; border-color: #6c63ff; }
-    .upload-btn.active { background: rgba(108,99,255,0.4); color: white; border-color: #6c63ff; }
-
-    .input-box {
-      flex: 1;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 24px;
-      padding: 11px 18px;
-      color: white;
-      font-size: 14px;
-      font-family: 'Inter', sans-serif;
-      outline: none;
-      transition: border 0.2s;
-    }
-
-    .input-box::placeholder { color: rgba(255,255,255,0.35); }
-    .input-box:focus { border-color: #6c63ff; }
-
-    .send-btn {
-      width: 42px; height: 42px;
-      background: linear-gradient(135deg, #6c63ff, #3b82f6);
-      border: none; border-radius: 50%;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      transition: transform 0.2s, opacity 0.2s;
-      flex-shrink: 0;
-    }
-
-    .send-btn:hover { transform: scale(1.08); }
-    .send-btn:active { transform: scale(0.95); }
-    .send-btn svg { width: 18px; height: 18px; fill: white; }
+    /* FOOTER */
+    .footer{text-align:center;margin-top:32px;color:rgba(255,255,255,0.2);font-size:12px;}
   </style>
 </head>
 <body>
-  <div class="chat-wrapper">
-    <div class="chat-header">
-      <div class="avatar">🤖</div>
-      <div class="header-info">
-        <h2>AI Assistant</h2>
-        <span><span class="online-dot"></span> Online — Ready to help</span>
-      </div>
+<div class="container">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-badge">✨ Unicode Text Generator</div>
+    <h1>Super & Subscript<br/>Generator</h1>
+    <p>Convert text to superscript, subscript & special symbols instantly</p>
+    <p style="margin-top:14px;font-size:13px;color:rgba(255,255,255,0.3);letter-spacing:0.5px">Made by <span style="background:linear-gradient(135deg,#a5b4fc,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-size:16px;font-weight:700;letter-spacing:2px">ABSOLTWARE.LYD</span></p>
+  </div>
+
+  <!-- MAIN CARD -->
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" onclick="setTab('super')">x² Superscript</button>
+      <button class="tab" onclick="setTab('sub')">x₂ Subscript</button>
+      <button class="tab" onclick="setTab('both')">x²₂ Both</button>
     </div>
 
-    <div class="chat-messages" id="messages">
-      <div class="message-row bot">
-        <div class="msg-avatar">🤖</div>
-        <div>
-          <div class="message">Assalam o Alaikum! 👋 Kuch bhi pocho ya image/file upload karo — main help karunga!</div>
-          <div class="timestamp">Just now</div>
-        </div>
-      </div>
+    <!-- Quick Examples -->
+    <div class="section-title">Quick Examples</div>
+    <div class="examples">
+      <button class="example-chip" onclick="setExample('H2O')">H2O</button>
+      <button class="example-chip" onclick="setExample('E=mc2')">E=mc2</button>
+      <button class="example-chip" onclick="setExample('x2+y2=z2')">x2+y2=z2</button>
+      <button class="example-chip" onclick="setExample('CO2')">CO2</button>
+      <button class="example-chip" onclick="setExample('a2+b2=c2')">a2+b2=c2</button>
+      <button class="example-chip" onclick="setExample('10th')">10th</button>
+      <button class="example-chip" onclick="setExample('1st 2nd 3rd')">1st 2nd 3rd</button>
     </div>
 
-    <!-- File Preview Bar -->
-    <div class="file-preview" id="filePreview">
-      <img id="previewImg" src="" alt="" style="display:none"/>
-      <div style="font-size:28px; display:none" id="fileIcon">📄</div>
-      <div class="file-info">
-        <div class="file-name" id="fileName"></div>
-        <div class="file-type" id="fileType"></div>
-      </div>
-      <button class="remove-file" onclick="removeFile()">✕</button>
+    <span class="input-label">Enter Your Text</span>
+    <div class="input-wrap">
+      <textarea id="inputText" placeholder="Type here... e.g. H2O, E=mc2, x2+y2" oninput="autoConvert(); updateCount()"></textarea>
+      <span class="char-count" id="charCount">0</span>
     </div>
 
-    <div class="chat-input-area">
-      <button class="upload-btn" id="uploadBtn" onclick="document.getElementById('fileInput').click()" title="Upload image or file">📎</button>
-      <input type="file" id="fileInput" accept="image/*,.pdf,.txt,.csv,.json" style="display:none" onchange="handleFile(event)"/>
-      <input class="input-box" id="userInput" type="text" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()"/>
-      <button class="send-btn" onclick="sendMessage()">
-        <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
-      </button>
+    <button class="convert-btn" onclick="convert()">✨ Convert to Unicode</button>
+
+    <!-- OUTPUT -->
+    <div class="output-section" id="outputSection">
+      <div style="height:1px;background:rgba(255,255,255,0.06);margin:24px 0;"></div>
+      <div class="output-header">
+        <span class="input-label" style="margin:0">Result</span>
+        <span class="output-badge" id="modeBadge">⬆ Superscript</span>
+      </div>
+      <div class="output-box" id="outputBox"></div>
+      <div class="output-actions">
+        <button class="action-btn" id="copyBtn" onclick="copyText()">📋 Copy</button>
+        <button class="action-btn" onclick="copyHTML()">🔤 Copy HTML</button>
+        <button class="action-btn" onclick="clearAll()">🗑️ Clear</button>
+      </div>
     </div>
   </div>
 
-  <script>
-    let selectedFile = null;
+  <!-- CHAR REFERENCE -->
+  <div class="card">
+    <div class="section-title">Character Reference <span style="color:rgba(255,255,255,0.2);font-size:11px;text-transform:none;letter-spacing:0">(click to insert)</span></div>
+    <div class="symbol-grid" id="refGrid"></div>
+  </div>
 
-    function getTime() {
-      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  <!-- MATH SYMBOLS -->
+  <div class="card">
+    <div class="section-title">Math & Science Symbols</div>
+    <div class="math-grid" id="mathGrid"></div>
+  </div>
+
+  <!-- SPECIAL SYMBOLS -->
+  <div class="card">
+    <div class="section-title">Special & Misc Symbols</div>
+    <div class="math-grid" id="specialGrid"></div>
+  </div>
+
+  <div class="footer">✨ Super & Subscript Generator · Unicode Text Tool</div>
+</div>
+
+<script>
+  let currentTab = 'super';
+
+  const superMap = {
+    '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹',
+    'a':'ᵃ','b':'ᵇ','c':'ᶜ','d':'ᵈ','e':'ᵉ','f':'ᶠ','g':'ᵍ','h':'ʰ','i':'ⁱ','j':'ʲ',
+    'k':'ᵏ','l':'ˡ','m':'ᵐ','n':'ⁿ','o':'ᵒ','p':'ᵖ','r':'ʳ','s':'ˢ','t':'ᵗ','u':'ᵘ',
+    'v':'ᵛ','w':'ʷ','x':'ˣ','y':'ʸ','z':'ᶻ',
+    'A':'ᴬ','B':'ᴮ','D':'ᴰ','E':'ᴱ','G':'ᴳ','H':'ᴴ','I':'ᴵ','J':'ᴶ','K':'ᴷ','L':'ᴸ',
+    'M':'ᴹ','N':'ᴺ','O':'ᴼ','P':'ᴾ','R':'ᴿ','T':'ᵀ','U':'ᵁ','V':'ⱽ','W':'ᵂ',
+    '+':'⁺','-':'⁻','=':'⁼','(':'⁽',')':'⁾'
+  };
+
+  const subMap = {
+    '0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉',
+    'a':'ₐ','e':'ₑ','h':'ₕ','i':'ᵢ','j':'ⱼ','k':'ₖ','l':'ₗ','m':'ₘ','n':'ₙ',
+    'o':'ₒ','p':'ₚ','r':'ᵣ','s':'ₛ','t':'ₜ','u':'ᵤ','v':'ᵥ','x':'ₓ',
+    '+':'₊','-':'₋','=':'₌','(':'₍',')':'₎'
+  };
+
+  const mathSymbols = [
+    {sym:'±',name:'Plus-Minus'},{sym:'×',name:'Multiply'},{sym:'÷',name:'Divide'},
+    {sym:'≠',name:'Not Equal'},{sym:'≈',name:'Approx'},{sym:'≤',name:'Less Eq'},
+    {sym:'≥',name:'Greater Eq'},{sym:'∞',name:'Infinity'},{sym:'√',name:'Square Root'},
+    {sym:'∛',name:'Cube Root'},{sym:'∜',name:'4th Root'},{sym:'∑',name:'Sigma'},
+    {sym:'∏',name:'Product'},{sym:'∫',name:'Integral'},{sym:'∂',name:'Partial'},
+    {sym:'∆',name:'Delta'},{sym:'∇',name:'Nabla'},{sym:'π',name:'Pi'},
+    {sym:'θ',name:'Theta'},{sym:'α',name:'Alpha'},{sym:'β',name:'Beta'},
+    {sym:'γ',name:'Gamma'},{sym:'λ',name:'Lambda'},{sym:'μ',name:'Mu'},
+    {sym:'σ',name:'Sigma'},{sym:'φ',name:'Phi'},{sym:'ω',name:'Omega'},
+    {sym:'°',name:'Degree'},{sym:'′',name:'Prime'},{sym:'″',name:'Double Prime'},
+    {sym:'∠',name:'Angle'},{sym:'⊥',name:'Perp'},{sym:'∥',name:'Parallel'},
+    {sym:'∈',name:'Element'},{sym:'∉',name:'Not In'},{sym:'⊂',name:'Subset'},
+    {sym:'⊃',name:'Superset'},{sym:'∩',name:'Intersect'},{sym:'∪',name:'Union'},
+    {sym:'∅',name:'Empty Set'},{sym:'ℝ',name:'Real'},{sym:'ℤ',name:'Integer'},
+    {sym:'ℕ',name:'Natural'},{sym:'ℚ',name:'Rational'},{sym:'ℂ',name:'Complex'},
+  ];
+
+  const specialSymbols = [
+    {sym:'©',name:'Copyright'},{sym:'®',name:'Registered'},{sym:'™',name:'Trademark'},
+    {sym:'℃',name:'Celsius'},{sym:'℉',name:'Fahrenheit'},{sym:'€',name:'Euro'},
+    {sym:'£',name:'Pound'},{sym:'¥',name:'Yen'},{sym:'¢',name:'Cent'},
+    {sym:'§',name:'Section'},{sym:'¶',name:'Paragraph'},{sym:'†',name:'Dagger'},
+    {sym:'‡',name:'Double Dagger'},{sym:'•',name:'Bullet'},{sym:'…',name:'Ellipsis'},
+    {sym:'←',name:'Left'},{sym:'→',name:'Right'},{sym:'↑',name:'Up'},
+    {sym:'↓',name:'Down'},{sym:'↔',name:'Left-Right'},{sym:'↕',name:'Up-Down'},
+    {sym:'⇒',name:'Implies'},{sym:'⇔',name:'Iff'},{sym:'★',name:'Star'},
+    {sym:'☆',name:'Star Out'},{sym:'♠',name:'Spade'},{sym:'♣',name:'Club'},
+    {sym:'♥',name:'Heart'},{sym:'♦',name:'Diamond'},{sym:'♪',name:'Music'},
+    {sym:'☀',name:'Sun'},{sym:'☁',name:'Cloud'},{sym:'☂',name:'Umbrella'},
+    {sym:'☃',name:'Snowman'},{sym:'✓',name:'Check'},{sym:'✗',name:'Cross'},
+    {sym:'✦',name:'Star4'},{sym:'❤',name:'Heart'},{sym:'⚡',name:'Lightning'},
+    {sym:'⚠',name:'Warning'},{sym:'⚙',name:'Gear'},{sym:'⚽',name:'Soccer'},
+    {sym:'♻',name:'Recycle'},{sym:'☎',name:'Phone'},{sym:'✉',name:'Email'},
+  ];
+
+  function setTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['super','sub','both'][i] === tab));
+    const badges = {super:'⬆ Superscript', sub:'⬇ Subscript', both:'⬆⬇ Both'};
+    document.getElementById('modeBadge').textContent = badges[tab];
+    renderRefGrid();
+    if (document.getElementById('inputText').value) convert();
+  }
+
+  function toSuper(t){ return t.split('').map(c=>superMap[c]||c).join(''); }
+  function toSub(t){ return t.split('').map(c=>subMap[c]||c).join(''); }
+
+  function convert() {
+    const input = document.getElementById('inputText').value;
+    if (!input.trim()) return;
+    let result = '';
+    if (currentTab==='super') result = toSuper(input);
+    else if (currentTab==='sub') result = toSub(input);
+    else result = toSuper(input) + '  /  ' + toSub(input);
+    document.getElementById('outputBox').textContent = result;
+    document.getElementById('outputSection').classList.add('show');
+    resetCopyBtn();
+  }
+
+  function autoConvert() {
+    if (document.getElementById('inputText').value) convert();
+    else document.getElementById('outputSection').classList.remove('show');
+  }
+
+  function updateCount() {
+    document.getElementById('charCount').textContent = document.getElementById('inputText').value.length;
+  }
+
+  function setExample(text) {
+    document.getElementById('inputText').value = text;
+    updateCount();
+    convert();
+  }
+
+  function copyText() {
+    navigator.clipboard.writeText(document.getElementById('outputBox').textContent).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✅ Copied!';
+      btn.classList.add('success');
+      setTimeout(resetCopyBtn, 2000);
+    });
+  }
+
+  function copyHTML() {
+    const input = document.getElementById('inputText').value;
+    let html = '';
+    if (currentTab==='super') html = `<sup>${input}</sup>`;
+    else if (currentTab==='sub') html = `<sub>${input}</sub>`;
+    else html = `<sup>${input}</sup> / <sub>${input}</sub>`;
+    navigator.clipboard.writeText(html).then(() => {
+      const btn = document.querySelectorAll('.action-btn')[1];
+      btn.textContent = '✅ Copied!';
+      btn.classList.add('success');
+      setTimeout(()=>{ btn.textContent='🔤 Copy HTML'; btn.classList.remove('success'); }, 2000);
+    });
+  }
+
+  function resetCopyBtn() {
+    const btn = document.getElementById('copyBtn');
+    if (btn) { btn.textContent='📋 Copy'; btn.classList.remove('success'); }
+  }
+
+  function clearAll() {
+    document.getElementById('inputText').value = '';
+    document.getElementById('charCount').textContent = '0';
+    document.getElementById('outputSection').classList.remove('show');
+  }
+
+  function insertChar(ch) {
+    const ta = document.getElementById('inputText');
+    const pos = ta.selectionStart;
+    ta.value = ta.value.slice(0,pos) + ch + ta.value.slice(pos);
+    ta.selectionStart = ta.selectionEnd = pos + 1;
+    ta.focus();
+    updateCount();
+    autoConvert();
+  }
+
+  function renderRefGrid() {
+    const map = currentTab==='sub' ? subMap : superMap;
+    const grid = document.getElementById('refGrid');
+    grid.innerHTML = '';
+    for (const [orig, conv] of Object.entries(map)) {
+      const d = document.createElement('div');
+      d.className = 'sym-item';
+      d.title = `Insert "${orig}"`;
+      d.innerHTML = `<div class="sym-orig">${orig}</div><div class="sym-conv">${conv}</div>`;
+      d.onclick = () => insertChar(orig);
+      grid.appendChild(d);
     }
+  }
 
-    function handleFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      selectedFile = file;
+  function renderSymbols(arr, gridId) {
+    const grid = document.getElementById(gridId);
+    arr.forEach(({sym, name}) => {
+      const d = document.createElement('div');
+      d.className = 'math-item';
+      d.title = name;
+      d.innerHTML = `<div class="math-sym">${sym}</div><div class="math-name">${name}</div>`;
+      d.onclick = () => insertChar(sym);
+      grid.appendChild(d);
+    });
+  }
 
-      const preview = document.getElementById("filePreview");
-      const previewImg = document.getElementById("previewImg");
-      const fileIcon = document.getElementById("fileIcon");
-      const fileName = document.getElementById("fileName");
-      const fileType = document.getElementById("fileType");
-      const uploadBtn = document.getElementById("uploadBtn");
-
-      fileName.textContent = file.name;
-      fileType.textContent = file.type || "Unknown type";
-      preview.classList.add("show");
-      uploadBtn.classList.add("active");
-
-      if (file.type.startsWith("image/")) {
-        const reader = new FileReader();
-        reader.onload = e => { previewImg.src = e.target.result; previewImg.style.display = "block"; fileIcon.style.display = "none"; };
-        reader.readAsDataURL(file);
-      } else {
-        previewImg.style.display = "none";
-        fileIcon.style.display = "block";
-      }
-    }
-
-    function removeFile() {
-      selectedFile = null;
-      document.getElementById("fileInput").value = "";
-      document.getElementById("filePreview").classList.remove("show");
-      document.getElementById("uploadBtn").classList.remove("active");
-      document.getElementById("previewImg").src = "";
-    }
-
-    function formatReply(text) {
-      // Code blocks
-      text = text.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre style="background:rgba(0,0,0,0.4);padding:12px;border-radius:8px;overflow-x:auto;font-size:12px;margin-top:8px"><code>$2</code></pre>');
-      // Inline code
-      text = text.replace(/`([^`]+)`/g, '<code style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:4px;font-size:12px">$1</code>');
-      // New lines
-      text = text.replace(/\n/g, '<br>');
-      return text;
-    }
-
-    async function sendMessage() {
-      const input = document.getElementById("userInput");
-      const messages = document.getElementById("messages");
-      const text = input.value.trim();
-
-      if (!text && !selectedFile) return;
-
-      // Show user message
-      let userContent = text || "";
-      let previewHtml = "";
-      if (selectedFile && selectedFile.type.startsWith("image/")) {
-        const imgUrl = URL.createObjectURL(selectedFile);
-        previewHtml = `<img src="${imgUrl}" style="max-width:200px; border-radius:10px; margin-top:6px; display:block"/>`;
-      } else if (selectedFile) {
-        previewHtml = `<div style="margin-top:6px; font-size:12px; opacity:0.8">📄 ${selectedFile.name}</div>`;
-      }
-
-      messages.innerHTML += `
-        <div class="message-row user">
-          <div class="msg-avatar">🧑</div>
-          <div>
-            <div class="message">${userContent}${previewHtml}</div>
-            <div class="timestamp">${getTime()}</div>
-          </div>
-        </div>`;
-
-      input.value = "";
-      const fileToSend = selectedFile;
-      removeFile();
-      messages.scrollTop = messages.scrollHeight;
-
-      // Typing indicator
-      messages.innerHTML += `
-        <div class="message-row bot" id="typing-row">
-          <div class="msg-avatar">🤖</div>
-          <div class="typing-indicator"><span></span><span></span><span></span></div>
-        </div>`;
-      messages.scrollTop = messages.scrollHeight;
-
-      // Send request
-      const formData = new FormData();
-      if (text) formData.append("message", text);
-      if (fileToSend) formData.append("file", fileToSend);
-
-      const res = await fetch("/chat", { method: "POST", body: formData });
-      const data = await res.json();
-
-      document.getElementById("typing-row").remove();
-
-      let resultImageHtml = "";
-      if (data.result_image) {
-        resultImageHtml = `
-          <div style="margin-top:10px">
-            <img src="data:image/png;base64,${data.result_image}" style="max-width:100%;border-radius:10px;display:block"/>
-            <a href="data:image/png;base64,${data.result_image}" download="result.png"
-              style="display:inline-block;margin-top:8px;padding:6px 14px;background:rgba(108,99,255,0.5);color:white;border-radius:20px;font-size:12px;text-decoration:none">
-              ⬇️ Download Image
-            </a>
-          </div>`;
-      }
-
-      messages.innerHTML += `
-        <div class="message-row bot">
-          <div class="msg-avatar">🤖</div>
-          <div>
-            <div class="message">${formatReply(data.reply)}${resultImageHtml}</div>
-            <div class="timestamp">${getTime()}</div>
-          </div>
-        </div>`;
-      messages.scrollTop = messages.scrollHeight;
-    }
-  </script>
+  renderRefGrid();
+  renderSymbols(mathSymbols, 'mathGrid');
+  renderSymbols(specialSymbols, 'specialGrid');
+</script>
 </body>
 </html>
