@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNO</title>
+<style>
+  :root{--red:#e63946;--blue:#2a6fdb;--green:#2a9d4f;--yellow:#f4b400;--ink:#111}
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  body{min-height:100vh;font-family:'Segoe UI',system-ui,sans-serif;color:#fff;
+    background:radial-gradient(ellipse at center,#1d7a4d 0%,#0c3d27 70%,#06241a 100%);overflow:hidden}
+  #game{display:grid;height:100vh;grid-template-rows:auto 1fr auto;grid-template-columns:150px 1fr 150px;
+    grid-template-areas:"top top top" "left mid right" "me me me";padding:10px;gap:6px}
+  .seat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:.25s}
+  .seat .name{font-weight:700;font-size:15px;padding:4px 12px;border-radius:20px;background:rgba(0,0,0,.35)}
+  .seat.active .name{background:#f4b400;color:#111;box-shadow:0 0 16px #f4b400}
+  .seat .count{font-size:12px;opacity:.85}
+  .seat.uno .count{color:#ffd54a;font-weight:700}
+  #top{grid-area:top}#left{grid-area:left}#right{grid-area:right}
+  .backs{display:flex;position:relative}
+  .backs.h .card{margin-left:-38px}.backs.h .card:first-child{margin-left:0}
+  .backs.v{flex-direction:column}.backs.v .card{margin-top:-62px}.backs.v .card:first-child{margin-top:0}
+  #mid{grid-area:mid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  #table{display:flex;gap:34px;align-items:center}
+  #ring{width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    border:6px solid var(--c,#888);box-shadow:0 0 30px var(--c,#888),inset 0 0 30px rgba(0,0,0,.3);transition:.3s;position:relative}
+  #dir{position:absolute;top:-34px;font-size:22px;opacity:.8}
+  #msg{min-height:26px;font-size:17px;font-weight:600;text-align:center;text-shadow:0 1px 3px #000}
+  #me{grid-area:me;display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:6px}
+  #hand{display:flex;justify-content:center;flex-wrap:nowrap;max-width:100%;min-height:150px;padding-top:18px}
+  #controls{display:flex;gap:12px;align-items:center}
+  button{font:inherit;font-weight:700;border:0;border-radius:24px;padding:10px 22px;cursor:pointer;transition:.15s}
+  button:hover:not(:disabled){transform:translateY(-2px)}
+  button:disabled{opacity:.35;cursor:default}
+  #uno{background:#e63946;color:#fff;font-size:18px;letter-spacing:1px}
+  #uno.on{background:#ffd54a;color:#111;box-shadow:0 0 18px #ffd54a}
+  #pass{background:#fff;color:#111}
+  /* cards */
+  .card{width:84px;height:122px;border-radius:10px;border:4px solid #fff;display:flex;align-items:center;justify-content:center;
+    position:relative;font-weight:900;font-size:40px;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.5);flex:none;
+    background:var(--bg);text-shadow:0 2px 0 rgba(0,0,0,.3)}
+  .card::before{content:"";position:absolute;inset:14px 6px;background:rgba(255,255,255,.92);border-radius:50%/50%;transform:rotate(-24deg);z-index:0}
+  .card span{position:relative;z-index:1;color:var(--bg);text-shadow:none;font-size:44px}
+  .card i{position:absolute;font-style:normal;font-size:16px;z-index:1;text-shadow:0 1px 1px #0006}
+  .card i.tl{top:4px;left:7px}.card i.br{bottom:4px;right:7px;transform:rotate(180deg)}
+  .card.red{--bg:var(--red)}.card.blue{--bg:var(--blue)}.card.green{--bg:var(--green)}.card.yellow{--bg:var(--yellow)}
+  .card.wild{--bg:#1a1a1a}
+  .card.wild::before{background:conic-gradient(var(--red) 0 25%,var(--blue) 0 50%,var(--green) 0 75%,var(--yellow) 0)}
+  .card.wild span{color:#fff;text-shadow:0 2px 4px #000;font-size:34px}
+  .card.back{--bg:#1a1a1a;border-color:#fff}
+  .card.back::before{background:var(--red);inset:30px 8px}
+  .card.back::after{content:"UNO";position:absolute;z-index:1;font-size:20px;color:#ffd54a;transform:rotate(-24deg);text-shadow:0 2px 0 #000}
+  .mini{width:44px;height:64px;border-width:2px;border-radius:6px}
+  .mini::after{font-size:11px!important}.mini::before{inset:16px 3px!important}
+  #hand .card{margin-left:-22px;transition:transform .15s,margin .15s;cursor:default}
+  #hand .card:first-child{margin-left:0}
+  #hand .card.ok{cursor:pointer;transform:translateY(-14px);box-shadow:0 0 0 3px #ffd54a,0 6px 14px rgba(0,0,0,.6)}
+  #hand .card.ok:hover{transform:translateY(-30px)}
+  #hand .card:not(.ok){filter:brightness(.7)}
+  #draw{cursor:pointer}#draw.ok{box-shadow:0 0 0 4px #ffd54a,0 0 20px #ffd54a}
+  .pop{animation:pop .35s}
+  @keyframes pop{from{transform:scale(.5) rotate(-15deg);opacity:0}to{transform:none;opacity:1}}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:10;flex-direction:column;gap:20px}
+  .overlay.show{display:flex}
+  .overlay h2{font-size:34px}
+  #colors{display:grid;grid-template-columns:repeat(2,100px);gap:14px}
+  #colors button{height:100px;border-radius:16px;border:4px solid #fff}
+  #endBtn,#startBtn{background:#ffd54a;color:#111;font-size:20px;padding:14px 34px}
+  #scoreline{font-size:15px;opacity:.9;text-align:center}
+  #hud{position:fixed;top:10px;left:12px;z-index:5;background:rgba(0,0,0,.45);padding:6px 16px;border-radius:24px;font-weight:800;font-size:18px;color:#ffd54a;border:2px solid #ffd54a55}
+  #hud small{font-weight:600;color:#fff;opacity:.8;font-size:12px;margin-left:8px}
+  .bets{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .bets b{width:100%;text-align:center;font-size:14px;opacity:.9}
+  .bets button{background:rgba(255,255,255,.12);color:#fff;border:2px solid #ffd54a88;padding:8px 18px}
+  .bets button.sel{background:#ffd54a;color:#111;border-color:#ffd54a}
+  .coinbtn{background:#2a9d4f;color:#fff}
+  #toast{position:fixed;top:56px;left:12px;z-index:6;font-weight:800;font-size:20px;color:#ffd54a;opacity:0;transition:.4s;text-shadow:0 2px 4px #000}
+  #toast.show{opacity:1;transform:translateY(8px)}
+  @media(max-width:720px){
+    #game{grid-template-columns:70px 1fr 70px}
+    .card{width:62px;height:90px;font-size:28px}.card span{font-size:30px}
+    #hand .card{margin-left:-30px}.mini{width:34px;height:50px}
+    .backs.v .card{margin-top:-40px}.backs.h .card{margin-left:-26px}
+    #ring{width:110px;height:110px}#table{gap:16px}
+  }
+</style>
+</head>
+<body>
+<div id="hud">🪙 <span id="coins">0</span><small id="betTag"></small></div><div id="toast"></div>
+<div id="game">
+  <div class="seat" id="top"></div>
+  <div class="seat" id="left"></div>
+  <div id="mid">
+    <div id="table">
+      <div class="card back" id="draw" title="Draw a card"></div>
+      <div id="ring"><div id="dir">⟳</div><div id="discard"></div></div>
+    </div>
+    <div id="msg"></div>
+  </div>
+  <div class="seat" id="right"></div>
+  <div id="me">
+    <div id="controls">
+      <button id="uno">UNO!</button>
+      <button id="pass">Pass</button>
+    </div>
+    <div id="hand"></div>
+  </div>
+</div>
+
+<div class="overlay show" id="startScreen">
+  <h2 style="font-size:64px;letter-spacing:4px;color:#ffd54a;text-shadow:0 4px 0 #b71c1c">UNO</h2>
+  <div id="scoreline">Aap vs 3 bots · pehle khatam karo apne saare cards</div>
+  <div class="bets" id="bets1"></div>
+  <button class="coinbtn" id="daily" style="display:none">🎁 Daily bonus +100 🪙</button>
+  <button id="startBtn">Start Game</button>
+</div>
+<div class="overlay" id="picker"><h2>Colour chuno</h2>
+  <div id="colors">
+    <button style="background:var(--red)" data-c="red"></button>
+    <button style="background:var(--blue)" data-c="blue"></button>
+    <button style="background:var(--green)" data-c="green"></button>
+    <button style="background:var(--yellow)" data-c="yellow"></button>
+  </div>
+</div>
+<div class="overlay" id="end"><h2 id="endTxt"></h2><div id="endScore"></div><div class="bets" id="bets2"></div>
+  <button class="coinbtn" id="refill" style="display:none">🆘 Free coins +200 🪙</button>
+  <button id="endBtn">Play Again</button></div>
+
+<script>
+const COLORS=['red','blue','green','yellow'];
+const HEX={red:'#e63946',blue:'#2a6fdb',green:'#2a9d4f',yellow:'#f4b400'};
+const NAMES=['Aap','Ali 🤖','Sara 🤖','Zain 🤖'];
+const SYM={skip:'⊘',reverse:'⇄',draw2:'+2',wild:'★',wild4:'+4'};
+// seat positions in the grid: index -> element id (0 = me)
+const SEAT=[null,'left','top','right'];
+
+let pend=0,pendType=null,forgot=[false,false,false,false],deck,discard,players,cur,dir,color,over,drawn,pendingWild,unoCalled,busy,wins=[0,0,0,0];
+
+const BETS=[50,100,250,500];
+let coins=+(localStorage.getItem('unoCoins')??500),bet=+(localStorage.getItem('unoBet')||50);
+const $=id=>document.getElementById(id);
+function setCoins(n,msg){
+  coins=Math.max(0,n);localStorage.setItem('unoCoins',coins);$('coins').textContent=coins;
+  if(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)}
+  renderBets();
+}
+function renderBets(){
+  if(bet>coins)bet=[...BETS].reverse().find(b=>b<=coins)||0;
+  ['bets1','bets2'].forEach(id=>{
+    const box=$(id);box.innerHTML='<b>Bet chuno (har bot bhi itna hi lagata hai — jeetne par pot aapka)</b>';
+    BETS.forEach(b=>{const e=document.createElement('button');e.textContent='🪙 '+b;e.disabled=b>coins;
+      if(b===bet)e.classList.add('sel');e.onclick=()=>{bet=b;localStorage.setItem('unoBet',b);renderBets()};box.appendChild(e)});
+  });
+  const broke=coins<BETS[0];
+  $('refill').style.display=broke?'':'none';
+  $('startBtn').disabled=$('endBtn').disabled=broke;
+  const today=new Date().toDateString();
+  $('daily').style.display=localStorage.getItem('unoDaily')===today?'none':'';
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const nxt=(from,steps=1)=>(((from+dir*steps)%4)+4)%4;
+
+function buildDeck(){
+  const d=[];
+  for(const c of COLORS){
+    d.push({color:c,value:'0'});
+    for(let n=1;n<=9;n++)d.push({color:c,value:''+n},{color:c,value:''+n});
+    for(const v of['skip','reverse','draw2'])d.push({color:c,value:v},{color:c,value:v});
+  }
+  for(let i=0;i<4;i++)d.push({color:'wild',value:'wild'},{color:'wild',value:'wild4'});
+  return shuffle(d);
+}
+function drawCards(pi,n){
+  for(let i=0;i<n;i++){
+    if(!deck.length){
+      if(discard.length<=1)return;
+      const top=discard.pop();deck=shuffle(discard);discard=[top];
+    }
+    players[pi].hand.push(deck.pop());
+  }
+}
+const topCard=()=>discard[discard.length-1];
+const playable=c=>pend>0?c.value===pendType:(c.color==='wild'||c.color===color||c.value===topCard().value);
+let AC;
+function beep(f=440,d=.12,type='sine',v=.08){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;
+  o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+const sfx={play:()=>beep(520,.1,'triangle'),draw:()=>beep(260,.08),bad:()=>beep(150,.3,'sawtooth'),uno:()=>{beep(700,.15);setTimeout(()=>beep(900,.2),130)},
+  win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle'),i*140))};
+
+function cardEl(c,mini){
+  const e=document.createElement('div');
+  const label=SYM[c.value]||c.value;
+  e.className='card '+c.color+(mini?' mini':'');
+  e.innerHTML=`<i class="tl">${label}</i><span>${label}</span><i class="br">${label}</i>`;
+  return e;
+}
+function backEl(mini){const e=document.createElement('div');e.className='card back'+(mini?' mini':'');return e}
+
+function render(){
+  // opponents
+  for(let i=1;i<4;i++){
+    const s=$(SEAT[i]),h=players[i].hand.length;
+    s.className='seat'+(cur===i&&!over?' active':'')+(h===1?' uno':'');
+    s.innerHTML=`<div class="name">${NAMES[i]}</div><div class="backs ${i===2?'h':'v'}"></div><div class="count">${h===1?'UNO! · ':''}${h} cards</div>`;
+    if(forgot[i]&&!over){s.querySelector('.count').innerHTML='<b style="color:#ffd54a">UNO bolna bhoola! Pakdo 👆</b>';s.style.cursor='pointer';s.onclick=()=>catchUno(i)}else{s.style.cursor='';s.onclick=null}
+    const box=s.querySelector('.backs');
+    for(let k=0;k<Math.min(h,12);k++)box.appendChild(backEl(true));
+  }
+  // discard / ring
+  const d=$('discard');d.innerHTML='';const el=cardEl(topCard());el.classList.add('pop');d.appendChild(el);
+  $('ring').style.setProperty('--c',HEX[color]);
+  $('dir').textContent=dir===1?'⟳':'⟲';
+  // my hand
+  const myTurn=cur===0&&!over&&!busy;
+  const hand=$('hand');hand.innerHTML='';
+  players[0].hand.forEach((c,idx)=>{
+    const e=cardEl(c);
+    const ok=myTurn&&playable(c)&&(!drawn||c===drawn);
+    if(ok){e.classList.add('ok');e.onclick=()=>humanPlay(idx)}
+    hand.appendChild(e);
+  });
+  $('draw').classList.toggle('ok',myTurn&&!drawn);
+  $('draw').title=pend>0?`Pick ${pend} cards`:'Draw a card';
+  $('pass').style.visibility=myTurn&&drawn?'visible':'hidden';
+  $('uno').disabled=!(players[0].hand.length<=2&&myTurn);
+  $('uno').classList.toggle('on',unoCalled);
+}
+function catchUno(i){
+  if(!forgot[i]||over)return;forgot[i]=false;drawCards(i,2);sfx.uno();setCoins(coins+10,'+10 🪙 UNO pakda!');say(`Pakda gaya! ${NAMES[i]} ne 2 cards uthaye 😎`);render();
+}
+const say=t=>$('msg').textContent=t;
+
+function startGame(){
+  if(bet<=0||coins<bet)return;
+  setCoins(coins-bet);$('betTag').textContent=`bet ${bet} · pot ${bet*4}`;
+  pend=0;pendType=null;forgot=[false,false,false,false];deck=buildDeck();discard=[];dir=1;over=false;drawn=null;unoCalled=false;busy=false;
+  players=NAMES.map(n=>({hand:[]}));
+  for(let p=0;p<4;p++)drawCards(p,7);
+  let f;do{f=deck.pop();if(f.color==='wild'||!/^\d$/.test(f.value))deck.unshift(f)}while(f.color==='wild'||!/^\d$/.test(f.value));
+  discard.push(f);color=f.color;
+  cur=Math.random()*4|0;
+  ['startScreen','end','picker'].forEach(i=>$(i).classList.remove('show'));
+  say(`${NAMES[cur]} se shuru`);
+  turn();
+}
+
+async function turn(){
+  render();
+  if(over)return;
+  if(cur===0){
+    drawn=null;
+    say(pend>0?`⚠ +${pend} aa raha hai! ${pendType==='wild4'?'Wild +4':'+2'} se bacho ya ${pend} cards uthao`:'Aapki bari — card khelo ya deck se uthao');
+    return;
+  }
+  busy=true;render();
+  await sleep(1000);
+  await botMove();
+  busy=false;
+}
+
+function handleEffects(pi,card){
+  const n=nxt(pi);
+  let msg=`${NAMES[pi]} ne ${label(card)} khela`;
+  let next=n;
+  switch(card.value){
+    case'skip':msg+=` — ${NAMES[n]} skip!`;next=nxt(pi,2);break;
+    case'reverse':dir*=-1;msg+=' — direction ulta!';next=nxt(pi);break;
+    case'draw2':pend+=2;pendType='draw2';msg+=` — +${pend} chal raha hai`;break;
+    case'wild4':pend+=4;pendType='wild4';msg+=` — +${pend} chal raha hai`;break;
+  }
+  if(card.color==='wild')msg+=` · colour: ${color.toUpperCase()}`;
+  say(msg);
+  return next;
+}
+const label=c=>(c.color==='wild'?'':c.color+' ')+(SYM[c.value]&&c.color!=='wild'?SYM[c.value]:c.value==='wild'?'Wild':c.value==='wild4'?'Wild +4':c.value);
+
+function playCard(pi,idx,chosen){
+  const card=players[pi].hand.splice(idx,1)[0];
+  discard.push(card);
+  color=card.color==='wild'?chosen:card.color;
+  drawn=null;sfx.play();
+  forgot=[false,false,false,false];
+  if(pi!==0&&players[pi].hand.length===1){ if(Math.random()<.3)forgot[pi]=true; else sfx.uno(); }
+  if(!players[pi].hand.length){
+    handleEffects(pi,card);
+    return finish(pi);
+  }
+  cur=handleEffects(pi,card);
+  turn();
+}
+
+function humanPlay(idx){
+  if(cur!==0||over||busy)return;
+  const c=players[0].hand[idx];
+  if(!playable(c)||(drawn&&c!==drawn))return;
+  if(players[0].hand.length===2&&!unoCalled){
+    // penalty: forgot UNO
+    if(c.color==='wild'){pendingWild={idx,penalty:true};$('picker').classList.add('show');return}
+    playCardWithPenalty(idx,null);return;
+  }
+  if(c.color==='wild'){pendingWild={idx};$('picker').classList.add('show');return}
+  unoCalled=false;
+  playCard(0,idx);
+}
+function playCardWithPenalty(idx,chosen){
+  const card=players[0].hand[idx];
+  playCard(0,idx,chosen);
+  drawCards(0,2);
+  unoCalled=false;
+  render();
+  $('msg').textContent+='  ⚠ UNO bolna bhool gaye (+2 penalty)';
+}
+$('colors').onclick=e=>{
+  const c=e.target.dataset.c;if(!c||!pendingWild)return;
+  $('picker').classList.remove('show');
+  const {idx,penalty}=pendingWild;pendingWild=null;
+  if(penalty)playCardWithPenalty(idx,c);else{unoCalled=false;playCard(0,idx,c)}
+};
+$('uno').onclick=()=>{unoCalled=true;say('UNO! 🔥');render()};
+$('draw').onclick=()=>{
+  if(cur!==0||over||busy||drawn)return;
+  if(pend>0){drawCards(0,pend);say(`Aap ne ${pend} cards uthaye 😬`);pend=0;pendType=null;sfx.bad();cur=nxt(0);render();setTimeout(turn,700);return}
+  sfx.draw();drawCards(0,1);
+  const c=players[0].hand[players[0].hand.length-1];
+  if(playable(c)){drawn=c;say('Card mila — khel sakte ho ya Pass karo');render()}
+  else{say('Card uthaya, khelne layak nahi — bari gayi');cur=nxt(0);setTimeout(turn,700);render()}
+};
+$('pass').onclick=()=>{if(!drawn)return;drawn=null;cur=nxt(0);say('Pass');turn()};
+
+async function botMove(){
+  const p=players[cur],i=cur;
+  let options=p.hand.map((c,idx)=>({c,idx})).filter(o=>playable(o.c));
+  if(!options.length&&pend>0){
+    say(`${NAMES[i]} ne ${pend} cards uthaye`);drawCards(i,pend);pend=0;pendType=null;sfx.bad();
+    cur=nxt(i);render();await sleep(800);return turn();
+  }
+  if(!options.length){
+    drawCards(i,1);
+    const c=p.hand[p.hand.length-1];
+    render();
+    if(playable(c)){
+      say(`${NAMES[i]} ne card uthaya aur khelega…`);await sleep(800);
+      return botPlay(i,p.hand.length-1);
+    }
+    say(`${NAMES[i]} ne card uthaya aur pass kiya`);
+    cur=nxt(i);await sleep(700);return turn();
+  }
+  // strategy: save wilds for last, use action cards when next player is low
+  const nextLow=players[nxt(i)].hand.length<=2;
+  options.sort((a,b)=>score(b.c,nextLow)-score(a.c,nextLow));
+  botPlay(i,options[0].idx);
+}
+function score(c,nextLow){
+  if(c.color==='wild')return nextLow?(c.value==='wild4'?8:5):0;
+  if(['skip','draw2','reverse'].includes(c.value))return nextLow?9:4;
+  return 2+(+c.value||0)/10;
+}
+function bestColor(hand){
+  const cnt={red:0,blue:0,green:0,yellow:0};
+  hand.forEach(c=>{if(c.color!=='wild')cnt[c.color]++});
+  return [...COLORS].sort((a,b)=>cnt[b]-cnt[a])[0]
+}
+function botPlay(i,idx){
+  const c=players[i].hand[idx];
+  const chosen=c.color==='wild'?bestColor(players[i].hand.filter((_,k)=>k!==idx)):null;
+  playCard(i,idx,chosen);
+}
+
+function finish(winner){
+  over=true;wins[winner]++;render();winner===0?sfx.win():sfx.bad();
+  $('endTxt').textContent=winner===0?'🎉 Aap jeet gaye!':`${NAMES[winner]} jeet gaya`;
+  // points = sum of other hands
+  let pts=0;players.forEach((p,i)=>{if(i!==winner)p.hand.forEach(c=>pts+=/^\d$/.test(c.value)?+c.value:c.color==='wild'?50:20)});
+  $('endScore').style.cssText='font-size:15px;opacity:.9;text-align:center';
+  $('endScore').innerHTML=`Points: ${pts}<br>Jeet: ${NAMES.map((n,i)=>n+' '+wins[i]).join(' · ')}`;
+  let payout=0;
+  if(winner===0){payout=bet*4+20;setCoins(coins+payout,`+${payout} 🪙 jeet!`)}
+  $('endScore').innerHTML+=winner===0?`<br><b style="color:#ffd54a">+${payout} 🪙 (pot ${bet*4} + bonus 20)</b>`:`<br><b style="color:#ff8a80">-${bet} 🪙</b>`;
+  setTimeout(()=>$('end').classList.add('show'),900);
+}
+$('daily').onclick=()=>{localStorage.setItem('unoDaily',new Date().toDateString());setCoins(coins+100,'+100 🪙 daily bonus');sfx.win()};
+$('refill').onclick=()=>{setCoins(coins+200,'+200 🪙 free coins')};
+setCoins(coins);
+$('startBtn').onclick=startGame;
+$('endBtn').onclick=startGame;
+</script>
+</body>
+</html>

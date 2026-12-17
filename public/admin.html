@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Admin Panel · AI Chatbot</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--accent:#0284c7;--ok:#059669;--bad:#dc2626;--warn:#d97706}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1120;--card:#131c31;--text:#e5e9f5;--muted:#8b97b1;--border:#233050;--accent:#38bdf8}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;flex:1}
+header a,header button{font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:1px solid var(--border);border-radius:10px;padding:7px 12px;text-decoration:none;cursor:pointer}
+main{max-width:1100px;margin:0 auto;padding:22px 18px 60px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-size:26px;margin-top:2px}.stat span{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tab{border:1px solid var(--border);background:var(--card);border-radius:20px;padding:8px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+.tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pay{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;display:grid;grid-template-columns:1fr auto;gap:14px}
+.pay h3{font-size:15px}.pay .meta{font-size:13px;color:var(--muted);line-height:1.7;margin-top:6px}
+.pay .meta b{color:var(--text)}
+.amt{font-size:20px;font-weight:700;color:var(--accent)}
+.pay .side{display:flex;flex-direction:column;gap:8px;align-items:flex-end;min-width:150px}
+.pay img{max-width:150px;max-height:110px;border-radius:8px;border:1px solid var(--border);cursor:zoom-in}
+.btn{font:inherit;font-size:13px;font-weight:600;border:none;border-radius:10px;padding:9px 14px;cursor:pointer;color:#fff}
+.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.grey{background:var(--muted)}
+.row{display:flex;gap:8px}
+.st{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;display:inline-block}
+.st.pending{background:#fef3c7;color:#92400e}.st.approved{background:#d1fae5;color:#065f46}.st.rejected{background:#fee2e2;color:#991b1b}.st.pro{background:#dbeafe;color:#1e40af}.st.free{background:var(--border);color:var(--muted)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;font-size:13px}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--border)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.wrapx{overflow-x:auto}
+.empty,.gate{text-align:center;color:var(--muted);padding:50px 10px}
+.gate h2{color:var(--text);margin-bottom:8px}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+#lightbox img{max-width:94vw;max-height:94vh}
+@media(max-width:640px){.pay{grid-template-columns:1fr}.pay .side{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><h1>🛡️ Admin Panel</h1><button onclick="load()">↻ Refresh</button><a href="/">← Back to chat</a></header>
+<main id="app"><div class="empty">Loading…</div></main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tab='pending', timer=null;
+const fmt=iso=>iso?new Date(iso).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+
+async function j(url,opts){
+  const r=await fetch(url,opts); let d={}; try{d=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error(d.error||'Request failed'); e.status=r.status; throw e}
+  return d;
+}
+function gate(title,msg){clearInterval(timer);$('app').innerHTML=`<div class="gate"><h2>${title}</h2><p>${msg}</p><p style="margin-top:14px"><a href="/" style="color:var(--accent);font-weight:600">Go to login →</a></p></div>`}
+
+async function load(){
+  try{
+    const [stats,pays,users]=await Promise.all([j('/admin/api/stats'),j('/admin/api/payments'),j('/admin/api/users')]);
+    render(stats,pays,users);
+  }catch(e){
+    if(e.status===401) gate('Please log in','Log in with your admin account on the main page first.');
+    else if(e.status===403) gate('Admins only','Your account does not have admin access.');
+    else $('app').innerHTML=`<div class="empty">${esc(e.message)}</div>`;
+  }
+}
+function render(s,pays,users){
+  const pending=pays.filter(p=>p.status==='pending');
+  document.title=(pending.length?`(${pending.length}) `:'')+'Admin Panel · AI Chatbot';
+  const rev=Object.entries(s.revenue).map(([c,a])=>`${c} ${a.toLocaleString()}`).join(' · ')||'—';
+  const list=tab==='users'?null:pays.filter(p=>tab==='all'||p.status===tab);
+  let body='';
+  if(tab==='users'){
+    body=`<div class="wrapx"><table><tr><th>User</th><th>Plan</th><th>Pro until</th><th>Msgs today</th><th>Joined</th><th></th></tr>${users.map(u=>`
+      <tr><td><b>${esc(u.name)}</b><br><span style="color:var(--muted)">${esc(u.email)}</span></td>
+      <td><span class="st ${u.plan}">${u.role==='admin'?'ADMIN':u.plan.toUpperCase()}</span></td><td>${u.role==='admin'?'—':fmt(u.pro_until)}</td>
+      <td>${u.used_today}</td><td>${fmt(u.created_at)}</td>
+      <td>${u.role==='admin'?'':`<div class="row"><button class="btn ok" onclick="grant('${u.id}')">+ Grant Pro</button>${u.plan==='pro'?`<button class="btn bad" onclick="revoke('${u.id}')">Revoke</button>`:''}</div>`}</td></tr>`).join('')}</table></div>`;
+  }else{
+    body=list.length?list.map(p=>`
+      <div class="pay"><div>
+        <h3>${esc(p.user_name)} <span style="color:var(--muted);font-weight:500">· ${esc(p.email)}</span></h3>
+        <div class="amt">${esc(p.amount_text)} <span class="st ${p.status}">${p.status.toUpperCase()}</span></div>
+        <div class="meta"><b>Method:</b> ${esc(p.method)} &nbsp; <b>Txn ID:</b> <code>${esc(p.txn_id)}</code><br>
+        ${p.sender?`<b>Sender:</b> ${esc(p.sender)}<br>`:''}${p.note?`<b>Note:</b> ${esc(p.note)}<br>`:''}
+        <b>Submitted:</b> ${fmt(p.created_at)}${p.reviewed_at?`<br><b>Reviewed:</b> ${fmt(p.reviewed_at)} by ${esc(p.reviewed_by)}`:''}${p.reason?`<br><b>Reason:</b> ${esc(p.reason)}`:''}</div>
+      </div><div class="side">
+        ${p.receipt?(p.receipt.endsWith('.pdf')?`<a href="/admin/receipt/${esc(p.receipt)}" target="_blank" style="color:var(--accent);font-weight:600">📄 Open receipt (PDF)</a>`:`<img src="/admin/receipt/${esc(p.receipt)}" onclick="zoom(this.src)" alt="receipt"/>`):'<span style="color:var(--muted);font-size:12px">No receipt uploaded</span>'}
+        ${p.status==='pending'?`<div class="row"><button class="btn ok" onclick="review('${p.id}','approve')">✅ Approve</button><button class="btn bad" onclick="review('${p.id}','reject')">❌ Reject</button></div>`:''}
+      </div></div>`).join(''):`<div class="empty">No ${tab==='all'?'':tab+' '}payments.</div>`;
+  }
+  const t=(k,l,n)=>`<button class="tab ${tab===k?'on':''}" onclick="setTab('${k}')">${l}${n!=null?` (${n})`:''}</button>`;
+  $('app').innerHTML=`
+    <div class="stats">
+      <div class="stat"><span>Pending</span><b style="color:var(--warn)">${s.pending}</b></div>
+      <div class="stat"><span>Users</span><b>${s.users}</b></div>
+      <div class="stat"><span>Pro users</span><b>${s.pro_users}</b></div>
+      <div class="stat"><span>Approved payments</span><b>${s.approved}</b></div>
+      <div class="stat"><span>Revenue</span><b style="font-size:17px;margin-top:8px">${esc(rev)}</b></div>
+    </div>
+    <div class="tabs">${t('pending','⏳ Pending',pending.length)}${t('approved','✅ Approved')}${t('rejected','❌ Rejected')}${t('all','All')}${t('users','👥 Users',users.length)}</div>${body}`;
+}
+function setTab(t){tab=t;load()}
+async function review(id,action){
+  let body={};
+  if(action==='reject'){const r=prompt('Reason for rejecting (shown to the user):','Payment not received');if(r===null)return;body={reason:r}}
+  else if(!confirm('Confirm you have received this payment in your account?\nApproving will activate Pro for this user.'))return;
+  try{await j(`/admin/api/payments/${id}/${action}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});load()}catch(e){alert(e.message)}
+}
+async function grant(id){const d=prompt('Grant Pro for how many days?','30');if(!d)return;
+  try{await j(`/admin/api/users/${id}/plan`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'grant',days:parseInt(d)||30})});load()}catch(e){alert(e.message)}}
+async function revoke(id){if(!confirm('Revoke Pro from this user?'))return;
+  try{await j(`/admin/api/users/${id}/plan`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'revoke'})});load()}catch(e){alert(e.message)}}
+function zoom(src){const d=document.createElement('div');d.id='lightbox';d.innerHTML=`<img src="${src}"/>`;d.onclick=()=>d.remove();document.body.appendChild(d)}
+load(); timer=setInterval(()=>{if(!document.hidden&&!document.getElementById('lightbox'))load()},20000);
+</script>
+</body>
+</html>
